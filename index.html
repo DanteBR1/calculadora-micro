@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de Demandas Marshallianas</title>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/plotly.js-basic-dist-min@2.35.2/plotly-basic.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --card: #1a1d2e;
+      --border: #2a2d3e;
+      --blue: #4f8ef7;
+      --orange: #f7934f;
+      --red: #e05c6e;
+      --green: #4fc97b;
+      --text: #e8eaf0;
+      --muted: #8890a4;
+      --radius: 12px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      padding: 0 0 60px;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(135deg, #12162a 0%, #1a1d2e 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 36px 24px 32px;
+      text-align: center;
+    }
+    header h1 {
+      font-size: clamp(1.4rem, 3vw, 2rem);
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+    header h1 span { color: var(--blue); }
+    header p {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: .95rem;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .header-credits {
+      margin-top: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .header-credits p {
+      font-family: 'Inter', sans-serif;
+      font-size: .78rem;
+      color: #5a6180;
+      letter-spacing: .01em;
+    }
+    .header-credits p:first-child { color: #6e789a; font-weight: 500; }
+
+    /* ── LAYOUT ── */
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+
+    /* ── INPUTS ── */
+    .inputs-section {
+      margin-top: 32px;
+    }
+    .inputs-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+    }
+    .inputs-card h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: 20px;
+    }
+    .inputs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+    }
+    .input-group { display: flex; flex-direction: column; gap: 6px; }
+    .input-group label {
+      font-size: .85rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .input-group label span.sym {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--blue);
+      font-size: .95rem;
+    }
+    .input-group input {
+      background: #12162a;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1rem;
+      padding: 10px 14px;
+      transition: border-color .2s;
+      width: 100%;
+      -moz-appearance: textfield;
+    }
+    .input-group input::-webkit-inner-spin-button,
+    .input-group input::-webkit-outer-spin-button { -webkit-appearance: none; }
+    .input-group input:focus { outline: none; border-color: var(--blue); }
+    .input-group input.error { border-color: var(--red) !important; }
+    .input-group .hint {
+      font-size: .75rem;
+      color: var(--muted);
+    }
+    .input-group .err-msg {
+      font-size: .75rem;
+      color: var(--red);
+      display: none;
+    }
+    .input-group input.error ~ .err-msg { display: block; }
+
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+      flex-wrap: wrap;
+    }
+    .btn-primary {
+      flex: 1 1 200px;
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Inter', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      padding: 12px 24px;
+      cursor: pointer;
+      transition: opacity .2s, transform .1s;
+    }
+    .btn-primary:hover { opacity: .88; }
+    .btn-primary:active { transform: scale(.98); }
+    .btn-secondary {
+      background: transparent;
+      color: var(--muted);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-family: 'Inter', sans-serif;
+      font-size: .95rem;
+      font-weight: 500;
+      padding: 12px 20px;
+      cursor: pointer;
+      transition: border-color .2s, color .2s;
+    }
+    .btn-secondary:hover { border-color: var(--blue); color: var(--blue); }
+
+    /* ── RESULTS CARDS ── */
+    .results-section { margin-top: 32px; }
+    .results-section h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: 16px;
+    }
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+    }
+    .result-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .result-card .card-label {
+      font-size: .8rem;
+      font-weight: 500;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .07em;
+    }
+    .result-card .card-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--blue);
+    }
+    .result-card .card-value.orange { color: var(--orange); }
+    .result-card .card-value.green { color: var(--green); }
+    .result-card .card-formula {
+      font-size: .78rem;
+      color: var(--muted);
+    }
+    .result-card .katex { font-size: .9rem; }
+
+    .verify-card {
+      background: #0e1f18;
+      border: 1px solid #1e3a2a;
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: .9rem;
+      color: var(--green);
+    }
+    .verify-card .check { font-size: 1.2rem; }
+
+    /* ── CHART ── */
+    .chart-section { margin-top: 32px; }
+    .chart-section h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: 16px;
+    }
+    .chart-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    #chart { width: 100%; height: 420px; }
+
+    /* ── PROCEDURE ── */
+    .procedure-section { margin-top: 32px; }
+    .procedure-section > h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: 16px;
+    }
+    .step-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 20px;
+      cursor: pointer;
+      user-select: none;
+      transition: background .15s;
+    }
+    .step-header:hover { background: #202338; }
+    .step-num {
+      background: var(--blue);
+      color: #fff;
+      border-radius: 6px;
+      font-size: .78rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      min-width: 28px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .step-title {
+      font-weight: 600;
+      font-size: .95rem;
+      flex: 1;
+    }
+    .step-arrow {
+      color: var(--muted);
+      font-size: .85rem;
+      transition: transform .25s;
+    }
+    .step-card.open .step-arrow { transform: rotate(180deg); }
+    .step-body {
+      display: none;
+      padding: 0 20px 20px;
+      border-top: 1px solid var(--border);
+    }
+    .step-card.open .step-body { display: block; }
+
+    .formula-block {
+      background: #12162a;
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin: 12px 0;
+      overflow-x: auto;
+    }
+    .formula-block .label {
+      font-size: .72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .formula-block.numeric .label { color: var(--orange); }
+    .formula-block p { font-size: .9rem; line-height: 1.7; }
+
+    .step-body p {
+      font-size: .9rem;
+      color: var(--muted);
+      margin-top: 10px;
+      line-height: 1.6;
+    }
+    .step-body ul {
+      margin: 10px 0 0 18px;
+      font-size: .9rem;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+    .check-line { color: var(--green); font-weight: 600; }
+
+    /* katex overrides */
+    .katex-display { overflow-x: auto; overflow-y: hidden; }
+
+    @media (max-width: 600px) {
+      .inputs-grid { grid-template-columns: 1fr 1fr; }
+      .results-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<header>
+  <h1>Calculadora de Demandas <span>Marshallianas</span></h1>
+  <p>Cobb-Douglas · U(x,y) = x<sup>α</sup> · y<sup>β</sup></p>
+  <div class="header-credits">
+    <p>Desarrollado por: Dante Barrera</p>
+    <p>Profesor: Andrés Vallone &nbsp;|&nbsp; Ayudantes: Dante Barrera y Julio Núñez</p>
+    <p>Ayudantía Microeconomía 1 · ECIEM · UCN Coquimbo</p>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ── INPUTS ── -->
+  <section class="inputs-section">
+    <div class="inputs-card">
+      <h2>Parámetros del modelo</h2>
+      <div class="inputs-grid">
+
+        <div class="input-group">
+          <label for="alpha"><span class="sym">α</span> — Exponente de x</label>
+          <input type="number" id="alpha" value="0.5" min="0.01" max="5" step="0.01" />
+          <span class="hint">Rango: 0.01 – 5.0</span>
+          <span class="err-msg" id="alpha-err">Debe ser &gt; 0</span>
+        </div>
+
+        <div class="input-group">
+          <label for="beta"><span class="sym">β</span> — Exponente de y</label>
+          <input type="number" id="beta" value="0.5" min="0.01" max="5" step="0.01" />
+          <span class="hint">Rango: 0.01 – 5.0</span>
+          <span class="err-msg" id="beta-err">Debe ser &gt; 0</span>
+        </div>
+
+        <div class="input-group">
+          <label for="px"><span class="sym">Pₓ</span> — Precio del bien x</label>
+          <input type="number" id="px" value="2" min="0.01" max="9999" step="0.01" />
+          <span class="hint">Rango: 0.01 – 9999</span>
+          <span class="err-msg" id="px-err">Debe ser &gt; 0</span>
+        </div>
+
+        <div class="input-group">
+          <label for="py"><span class="sym">Pᵧ</span> — Precio del bien y</label>
+          <input type="number" id="py" value="3" min="0.01" max="9999" step="0.01" />
+          <span class="hint">Rango: 0.01 – 9999</span>
+          <span class="err-msg" id="py-err">Debe ser &gt; 0</span>
+        </div>
+
+        <div class="input-group">
+          <label for="m"><span class="sym">m</span> — Ingreso</label>
+          <input type="number" id="m" value="120" min="0.01" max="9999" step="0.01" />
+          <span class="hint">Rango: 0.01 – 9999</span>
+          <span class="err-msg" id="m-err">Debe ser &gt; 0</span>
+        </div>
+
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-primary" id="btn-calc">Calcular</button>
+        <button class="btn-secondary" id="btn-reset">Restaurar defaults</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── RESULTS ── -->
+  <section class="results-section" id="results-section" style="display:none">
+    <h2>Resultados</h2>
+    <div class="results-grid">
+      <div class="result-card">
+        <div class="card-label">x* — Demanda óptima de x</div>
+        <div class="card-value" id="res-xstar">—</div>
+        <div class="card-formula" id="res-xstar-formula"></div>
+      </div>
+      <div class="result-card">
+        <div class="card-label">y* — Demanda óptima de y</div>
+        <div class="card-value orange" id="res-ystar">—</div>
+        <div class="card-formula" id="res-ystar-formula"></div>
+      </div>
+      <div class="result-card">
+        <div class="card-label">U* — Utilidad máxima</div>
+        <div class="card-value green" id="res-ustar">—</div>
+        <div class="card-formula" id="res-ustar-formula"></div>
+      </div>
+      <div class="result-card">
+        <div class="card-label">Gasto en x (Pₓ · x*)</div>
+        <div class="card-value" id="res-gastox">—</div>
+        <div class="card-formula" id="res-gastox-pct"></div>
+      </div>
+      <div class="result-card">
+        <div class="card-label">Gasto en y (Pᵧ · y*)</div>
+        <div class="card-value orange" id="res-gastoy">—</div>
+        <div class="card-formula" id="res-gastoy-pct"></div>
+      </div>
+      <div class="result-card">
+        <div class="card-label">λ* — Multiplicador de Lagrange</div>
+        <div class="card-value green" id="res-lambda">—</div>
+        <div class="card-formula">Utilidad marginal del ingreso</div>
+      </div>
+    </div>
+    <div class="verify-card" id="verify-card">
+      <span class="check">✓</span>
+      <span id="verify-text"></span>
+    </div>
+  </section>
+
+  <!-- ── CHART ── -->
+  <section class="chart-section" id="chart-section" style="display:none">
+    <h2>Gráfico interactivo</h2>
+    <div class="chart-card">
+      <div id="chart"></div>
+    </div>
+  </section>
+
+  <!-- ── PROCEDURE ── -->
+  <section class="procedure-section" id="procedure-section" style="display:none">
+    <h2>Procedimiento paso a paso</h2>
+
+    <!-- STEP 1 -->
+    <div class="step-card open" id="step1">
+      <div class="step-header" onclick="toggleStep('step1')">
+        <span class="step-num">1</span>
+        <span class="step-title">Planteamiento del problema</span>
+        <span class="step-arrow">▼</span>
+      </div>
+      <div class="step-body">
+        <div class="formula-block">
+          <div class="label">General</div>
+          <p id="s1-general"></p>
+        </div>
+        <div class="formula-block numeric">
+          <div class="label">Con los valores ingresados</div>
+          <p id="s1-numeric"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="step-card open" id="step2">
+      <div class="step-header" onclick="toggleStep('step2')">
+        <span class="step-num">2</span>
+        <span class="step-title">Lagrangiano</span>
+        <span class="step-arrow">▼</span>
+      </div>
+      <div class="step-body">
+        <div class="formula-block">
+          <div class="label">General</div>
+          <p id="s2-general"></p>
+        </div>
+        <div class="formula-block numeric">
+          <div class="label">Con los valores ingresados</div>
+          <p id="s2-numeric"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="step-card open" id="step3">
+      <div class="step-header" onclick="toggleStep('step3')">
+        <span class="step-num">3</span>
+        <span class="step-title">Condiciones de Primer Orden (CPO)</span>
+        <span class="step-arrow">▼</span>
+      </div>
+      <div class="step-body">
+        <div class="formula-block">
+          <div class="label">General</div>
+          <p id="s3-general"></p>
+        </div>
+        <div class="formula-block numeric">
+          <div class="label">Con los valores ingresados</div>
+          <p id="s3-numeric"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="step-card open" id="step4">
+      <div class="step-header" onclick="toggleStep('step4')">
+        <span class="step-num">4</span>
+        <span class="step-title">Condición de optimalidad — TMS = Pₓ/Pᵧ</span>
+        <span class="step-arrow">▼</span>
+      </div>
+      <div class="step-body">
+        <div class="formula-block">
+          <div class="label">División CPO₁ / CPO₂ — forma cruda</div>
+          <p id="s4-division"></p>
+        </div>
+        <div class="formula-block">
+          <div class="label">Simplificación de potencias → TMS = Pₓ/Pᵧ</div>
+          <p id="s4-simplif"></p>
+        </div>
+        <div class="formula-block numeric">
+          <div class="label">Con los valores ingresados</div>
+          <p id="s4-numeric"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 5 -->
+    <div class="step-card open" id="step5">
+      <div class="step-header" onclick="toggleStep('step5')">
+        <span class="step-num">5</span>
+        <span class="step-title">Resolver el sistema — obtener x*</span>
+        <span class="step-arrow">▼</span>
+      </div>
+      <div class="step-body">
+        <div class="formula-block">
+          <div class="label">General</div>
+          <p id="s5-general"></p>
+        </div>
+        <div class="formula-block numeric">
+          <div class="label">Con los valores ingresados</div>
+          <p id="s5-numeric"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 6 -->
+    <div class="step-card open" id="step6">
+      <div class="step-header" onclick="toggleStep('step6')">
+        <span class="step-num">6</span>
+        <span class="step-title">Obtener y*</span>
+        <span class="step-arrow">▼</span>
+      </div>
+      <div class="step-body">
+        <div class="formula-block">
+          <div class="label">General</div>
+          <p id="s6-general"></p>
+        </div>
+        <div class="formula-block numeric">
+          <div class="label">Con los valores ingresados</div>
+          <p id="s6-numeric"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 7 -->
+    <div class="step-card open" id="step7">
+      <div class="step-header" onclick="toggleStep('step7')">
+        <span class="step-num">7</span>
+        <span class="step-title">Resultado final</span>
+        <span class="step-arrow">▼</span>
+      </div>
+      <div class="step-body">
+        <div class="formula-block">
+          <div class="label">General</div>
+          <p id="s7-general"></p>
+        </div>
+        <div class="formula-block numeric">
+          <div class="label">Con los valores ingresados</div>
+          <p id="s7-numeric"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 8 -->
+    <div class="step-card open" id="step8">
+      <div class="step-header" onclick="toggleStep('step8')">
+        <span class="step-num">8</span>
+        <span class="step-title">Verificación</span>
+        <span class="step-arrow">▼</span>
+      </div>
+      <div class="step-body">
+        <div class="formula-block">
+          <div class="label">Comprobaciones</div>
+          <p id="s8-verif"></p>
+        </div>
+      </div>
+    </div>
+
+  </section><!-- end procedure -->
+
+</div><!-- end container -->
+
+<script>
+// ── helpers ──────────────────────────────────────────────
+const fmt = (n, d = 4) => parseFloat(n.toFixed(d));
+const fmtN = (n) => {
+  const s = parseFloat(n.toFixed(6));
+  return Number.isInteger(s) ? String(s) : String(parseFloat(s.toFixed(4)));
+};
+
+function renderKaTeX(el, tex) {
+  katex.render(tex, el, { throwOnError: false, displayMode: false });
+}
+
+function renderKaTeXBlock(el, tex) {
+  katex.render(tex, el, { throwOnError: false, displayMode: true });
+}
+
+function toggleStep(id) {
+  document.getElementById(id).classList.toggle('open');
+}
+
+// ── validation ───────────────────────────────────────────
+function validate() {
+  const fields = [
+    { id: 'alpha', errId: 'alpha-err', msg: 'Los exponentes deben ser positivos (0.01 – 5.0)', min: 0.01, max: 5 },
+    { id: 'beta',  errId: 'beta-err',  msg: 'Los exponentes deben ser positivos (0.01 – 5.0)', min: 0.01, max: 5 },
+    { id: 'px',    errId: 'px-err',    msg: 'Los precios deben ser positivos', min: 0.01, max: 9999 },
+    { id: 'py',    errId: 'py-err',    msg: 'Los precios deben ser positivos', min: 0.01, max: 9999 },
+    { id: 'm',     errId: 'm-err',     msg: 'El ingreso debe ser positivo',    min: 0.01, max: 9999 },
+  ];
+  let valid = true;
+  fields.forEach(f => {
+    const input = document.getElementById(f.id);
+    const errEl = document.getElementById(f.errId);
+    const v = parseFloat(input.value);
+    if (input.value.trim() === '' || isNaN(v)) {
+      input.classList.add('error');
+      errEl.textContent = 'Campo requerido';
+      errEl.style.display = 'block';
+      valid = false;
+    } else if (v < f.min || v > f.max) {
+      input.classList.add('error');
+      errEl.textContent = f.msg;
+      errEl.style.display = 'block';
+      valid = false;
+    } else {
+      input.classList.remove('error');
+      errEl.style.display = 'none';
+    }
+  });
+  return valid;
+}
+
+// ── main calc ────────────────────────────────────────────
+function calculate() {
+  if (!validate()) return;
+
+  const alpha = parseFloat(document.getElementById('alpha').value);
+  const beta  = parseFloat(document.getElementById('beta').value);
+  const Px    = parseFloat(document.getElementById('px').value);
+  const Py    = parseFloat(document.getElementById('py').value);
+  const m     = parseFloat(document.getElementById('m').value);
+
+  const ab  = alpha + beta;
+  const xs  = (alpha / ab) * (m / Px);   // x*
+  const ys  = (beta  / ab) * (m / Py);   // y*
+  const Us  = Math.pow(xs, alpha) * Math.pow(ys, beta); // U*
+  const lam = (alpha * Math.pow(xs, alpha - 1) * Math.pow(ys, beta)) / Px; // λ*
+  const gx  = Px * xs;  // gasto en x
+  const gy  = Py * ys;  // gasto en y
+  const pctX = (alpha / ab) * 100;
+  const pctY = (beta  / ab) * 100;
+  const tms  = (alpha * ys) / (beta * xs);
+
+  // ── Results cards ──
+  document.getElementById('results-section').style.display = 'block';
+
+  document.getElementById('res-xstar').textContent = fmtN(xs);
+  document.getElementById('res-ystar').textContent = fmtN(ys);
+  document.getElementById('res-ustar').textContent = fmtN(Us);
+  document.getElementById('res-gastox').textContent = fmtN(gx);
+  document.getElementById('res-gastoy').textContent = fmtN(gy);
+  document.getElementById('res-lambda').textContent = fmtN(lam);
+
+  renderKaTeX(document.getElementById('res-xstar-formula'),
+    `x^* = \\frac{\\alpha}{\\alpha+\\beta}\\cdot\\frac{m}{P_x}`);
+  renderKaTeX(document.getElementById('res-ystar-formula'),
+    `y^* = \\frac{\\beta}{\\alpha+\\beta}\\cdot\\frac{m}{P_y}`);
+  renderKaTeX(document.getElementById('res-ustar-formula'),
+    `U^* = (x^*)^{\\alpha}\\cdot(y^*)^{\\beta}`);
+  document.getElementById('res-gastox-pct').textContent =
+    `${pctX.toFixed(1)}% del ingreso`;
+  document.getElementById('res-gastoy-pct').textContent =
+    `${pctY.toFixed(1)}% del ingreso`;
+
+  document.getElementById('verify-text').textContent =
+    `Verificación: P_x·x* + P_y·y* = ${fmtN(gx)} + ${fmtN(gy)} = ${fmtN(gx+gy)} = m = ${fmtN(m)}  ✓`;
+
+  // ── Chart ──
+  drawChart(alpha, beta, Px, Py, m, xs, ys, Us);
+
+  // ── Steps ──
+  buildSteps(alpha, beta, Px, Py, m, xs, ys, Us, lam, ab, tms);
+
+  document.getElementById('chart-section').style.display = 'block';
+  document.getElementById('procedure-section').style.display = 'block';
+}
+
+// ── PLOTLY ───────────────────────────────────────────────
+function drawChart(alpha, beta, Px, Py, m, xs, ys, Us) {
+  const bgColor   = '#1a1d2e';
+  const paperBg   = '#0f1117';
+  const fontColor = '#e8eaf0';
+  const gridColor = '#2a2d3e';
+
+  // a) Recta presupuestaria
+  const bx = [0, m / Px];
+  const by = [m / Py, 0];
+
+  // b) Curva de indiferencia
+  const xMax = Math.min(m / Px * 2.2, 1e6);
+  const N = 300;
+  const icX = [], icY = [];
+  for (let i = 0; i <= N; i++) {
+    const x = 0.01 + (xMax - 0.01) * (i / N);
+    const y = Math.pow(Us / Math.pow(x, alpha), 1 / beta);
+    if (!isFinite(y) || y < 0.001 || y > m / Py * 2.5) continue;
+    icX.push(x);
+    icY.push(y);
+  }
+
+  const traces = [
+    {
+      x: bx, y: by,
+      mode: 'lines',
+      name: 'Recta presupuestaria',
+      line: { color: '#4f8ef7', width: 2.5 },
+    },
+    {
+      x: icX, y: icY,
+      mode: 'lines',
+      name: 'Curva de indiferencia',
+      line: { color: '#f7934f', width: 2.5 },
+    },
+    {
+      x: [xs], y: [ys],
+      mode: 'markers+text',
+      name: 'Óptimo (x*, y*)',
+      marker: { color: '#e05c6e', size: 12, symbol: 'circle' },
+      text: [`  (${fmtN(xs)}, ${fmtN(ys)})`],
+      textposition: 'middle right',
+      textfont: { color: '#e05c6e', size: 12, family: 'JetBrains Mono' },
+    },
+  ];
+
+  const layout = {
+    paper_bgcolor: paperBg,
+    plot_bgcolor:  bgColor,
+    font: { color: fontColor, family: 'Inter, sans-serif', size: 12 },
+    xaxis: {
+      title: { text: 'Cantidad de X', font: { size: 13 } },
+      rangemode: 'tozero',
+      range: [0, m / Px * 1.4],
+      gridcolor: gridColor,
+      zerolinecolor: gridColor,
+      tickfont: { family: 'JetBrains Mono' },
+    },
+    yaxis: {
+      title: { text: 'Cantidad de Y', font: { size: 13 } },
+      rangemode: 'tozero',
+      range: [0, m / Py * 1.4],
+      gridcolor: gridColor,
+      zerolinecolor: gridColor,
+      tickfont: { family: 'JetBrains Mono' },
+    },
+    legend: {
+      bgcolor: 'rgba(26,29,46,0.85)',
+      bordercolor: '#2a2d3e',
+      borderwidth: 1,
+      font: { size: 12 },
+    },
+    margin: { l: 60, r: 20, t: 20, b: 60 },
+    hovermode: 'closest',
+  };
+
+  const config = { responsive: true, displayModeBar: false };
+
+  Plotly.react('chart', traces, layout, config);
+  setTimeout(() => Plotly.relayout('chart', {autosize: true}), 100);
+}
+
+// ── STEPS ────────────────────────────────────────────────
+function buildSteps(alpha, beta, Px, Py, m, xs, ys, Us, lam, ab, tms) {
+
+  const a = alpha, b = beta;
+  const fn = fmtN;
+
+  // STEP 1
+  renderKaTeXBlock(document.getElementById('s1-general'),
+    `\\max_{x,y}\\; U(x,y) = x^{\\alpha} \\cdot y^{\\beta} \\quad \\text{s.a.}\\; P_x x + P_y y = m`);
+  renderKaTeXBlock(document.getElementById('s1-numeric'),
+    `\\max_{x,y}\\; U(x,y) = x^{${fn(a)}} \\cdot y^{${fn(b)}} \\quad \\text{s.a.}\\; ${fn(Px)}x + ${fn(Py)}y = ${fn(m)}`);
+
+  // STEP 2
+  renderKaTeXBlock(document.getElementById('s2-general'),
+    `\\mathcal{L} = x^{\\alpha} y^{\\beta} + \\lambda\\,(m - P_x x - P_y y)`);
+  renderKaTeXBlock(document.getElementById('s2-numeric'),
+    `\\mathcal{L} = x^{${fn(a)}} y^{${fn(b)}} + \\lambda\\,(${fn(m)} - ${fn(Px)}x - ${fn(Py)}y)`);
+
+  // STEP 3
+  renderKaTeXBlock(document.getElementById('s3-general'),
+    `\\frac{\\partial \\mathcal{L}}{\\partial x} = \\alpha x^{\\alpha-1} y^{\\beta} - \\lambda P_x = 0 \\\\[6pt]
+     \\frac{\\partial \\mathcal{L}}{\\partial y} = \\beta x^{\\alpha} y^{\\beta-1} - \\lambda P_y = 0 \\\\[6pt]
+     \\frac{\\partial \\mathcal{L}}{\\partial \\lambda} = m - P_x x - P_y y = 0`);
+  renderKaTeXBlock(document.getElementById('s3-numeric'),
+    `${fn(a)} x^{${fn(a-1)}} y^{${fn(b)}} = \\lambda \\cdot ${fn(Px)} \\\\[6pt]
+     ${fn(b)} x^{${fn(a)}} y^{${fn(b-1)}} = \\lambda \\cdot ${fn(Py)} \\\\[6pt]
+     ${fn(m)} - ${fn(Px)}x - ${fn(Py)}y = 0`);
+
+  // STEP 4
+  renderKaTeXBlock(document.getElementById('s4-division'),
+    `\\frac{\\text{CPO}_x}{\\text{CPO}_y} = \\frac{\\alpha\\, x^{\\alpha-1}\\, y^{\\beta}}{\\beta\\, x^{\\alpha}\\, y^{\\beta-1}} = \\frac{P_x}{P_y}`);
+  renderKaTeXBlock(document.getElementById('s4-simplif'),
+    `\\frac{\\alpha}{\\beta} \\cdot \\frac{x^{\\alpha-1}}{x^{\\alpha}} \\cdot \\frac{y^{\\beta}}{y^{\\beta-1}} = \\frac{P_x}{P_y} \\\\[8pt]
+     \\frac{\\alpha}{\\beta} \\cdot x^{-1} \\cdot y = \\frac{P_x}{P_y} \\\\[8pt]
+     \\frac{\\alpha\\, y}{\\beta\\, x} = \\frac{P_x}{P_y} \\implies y = \\frac{\\beta P_x}{\\alpha P_y}\\, x`);
+  const ratio = (b * Px) / (a * Py);
+  renderKaTeXBlock(document.getElementById('s4-numeric'),
+    `\\frac{${fn(a)}\\, x^{${fn(a-1)}}\\, y^{${fn(b)}}}{${fn(b)}\\, x^{${fn(a)}}\\, y^{${fn(b-1)}}} = \\frac{${fn(Px)}}{${fn(Py)}} \\\\[10pt]
+     \\frac{${fn(a)}\\, y}{${fn(b)}\\, x} = ${fn(Px/Py)} \\implies y = ${fn(ratio)}\\, x`);
+
+  // STEP 5
+  renderKaTeXBlock(document.getElementById('s5-general'),
+    `\\text{Sustituir }y = \\frac{\\beta P_x}{\\alpha P_y}x \\text{ en restricción:}\\\\[6pt]
+     P_x x + P_y \\cdot \\frac{\\beta P_x}{\\alpha P_y}x = m \\\\[6pt]
+     P_x x \\left(1 + \\frac{\\beta}{\\alpha}\\right) = m \\\\[6pt]
+     x^* = \\frac{\\alpha}{\\alpha+\\beta}\\cdot\\frac{m}{P_x}`);
+  const PyRatio = Py * ratio;          // = β·Px/α
+  const coefX   = Px + PyRatio;        // = Px·(α+β)/α
+  renderKaTeXBlock(document.getElementById('s5-numeric'),
+    `${fn(Px)}x + ${fn(Py)} \\cdot ${fn(ratio)}x = ${fn(m)} \\\\[8pt]
+     ${fn(Px)}x + ${fn(PyRatio)}x = ${fn(m)} \\\\[8pt]
+     ${fn(coefX)}x = ${fn(m)} \\\\[8pt]
+     x^* = \\frac{${fn(m)}}{${fn(coefX)}} = ${fn(xs)}`);
+
+  // STEP 6
+  renderKaTeXBlock(document.getElementById('s6-general'),
+    `\\text{De Paso 4: } y = \\frac{\\beta P_x}{\\alpha P_y}\\, x \\\\[8pt]
+     \\text{Sustituir } x^* = \\frac{\\alpha}{\\alpha+\\beta}\\cdot\\frac{m}{P_x} \\\\[8pt]
+     y^* = \\frac{\\beta P_x}{\\alpha P_y} \\cdot \\frac{\\alpha}{\\alpha+\\beta}\\cdot\\frac{m}{P_x} = \\frac{\\beta}{\\alpha+\\beta}\\cdot\\frac{m}{P_y}`);
+  renderKaTeXBlock(document.getElementById('s6-numeric'),
+    `\\text{De Paso 4: } y = ${fn(ratio)}\\, x \\\\[8pt]
+     \\text{Sustituir } x^* = ${fn(xs)}: \\\\[8pt]
+     y^* = ${fn(ratio)} \\times ${fn(xs)} = ${fn(ys)}`);
+
+  // STEP 7
+  renderKaTeXBlock(document.getElementById('s7-general'),
+    `x^* = \\frac{\\alpha}{\\alpha+\\beta}\\cdot\\frac{m}{P_x},\\quad y^* = \\frac{\\beta}{\\alpha+\\beta}\\cdot\\frac{m}{P_y} \\\\[8pt]
+     U^* = (x^*)^{\\alpha}\\cdot(y^*)^{\\beta}`);
+  renderKaTeXBlock(document.getElementById('s7-numeric'),
+    `x^* = ${fn(xs)},\\quad y^* = ${fn(ys)} \\\\[8pt]
+     U^* = (${fn(xs)})^{${fn(a)}} \\cdot (${fn(ys)})^{${fn(b)}} = ${fn(Us)}`);
+
+  // STEP 8
+  const sumGastos = Px*xs + Py*ys;
+  const tmsCalc   = (a * ys) / (b * xs);
+  const propX     = a / ab;
+  renderKaTeXBlock(document.getElementById('s8-verif'),
+    `\\checkmark\\; P_x x^* + P_y y^* = ${fn(Px)}\\cdot${fn(xs)} + ${fn(Py)}\\cdot${fn(ys)} = ${fn(sumGastos)} = m\\; ✓ \\\\[8pt]
+     \\checkmark\\; \\text{TMS} = \\frac{\\alpha y^*}{\\beta x^*} = \\frac{${fn(a)}\\cdot${fn(ys)}}{${fn(b)}\\cdot${fn(xs)}} = ${fn(tmsCalc)} = \\frac{P_x}{P_y} = ${fn(Px/Py)}\\; ✓ \\\\[8pt]
+     \\checkmark\\; \\frac{\\alpha}{\\alpha+\\beta} = \\frac{${fn(a)}}{${fn(ab)}} = ${fn(propX)} \\implies P_x x^*/m = ${fn(Px*xs/m)}\\; ✓`);
+
+  // re-render any stray KaTeX inline delimiters
+  renderMathInElement(document.getElementById('procedure-section'), {
+    delimiters: [
+      { left: '\\(', right: '\\)', display: false },
+      { left: '\\[', right: '\\]', display: true },
+    ],
+    throwOnError: false,
+  });
+}
+
+// ── RESET ────────────────────────────────────────────────
+document.getElementById('btn-reset').addEventListener('click', () => {
+  document.getElementById('alpha').value = '0.5';
+  document.getElementById('beta').value  = '0.5';
+  document.getElementById('px').value    = '2';
+  document.getElementById('py').value    = '3';
+  document.getElementById('m').value     = '120';
+  ['alpha','beta','px','py','m'].forEach(id => {
+    document.getElementById(id).classList.remove('error');
+    document.getElementById(id + '-err').style.display = 'none';
+  });
+  calculate();
+});
+
+document.getElementById('btn-calc').addEventListener('click', calculate);
+
+// Clear error on input
+['alpha','beta','px','py','m'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => {
+    document.getElementById(id).classList.remove('error');
+    document.getElementById(id + '-err').style.display = 'none';
+  });
+});
+
+// ── Auto-calculate on load ───────────────────────────────
+window.addEventListener('load', () => {
+  calculate();
+});
+</script>
+</body>
+</html>
